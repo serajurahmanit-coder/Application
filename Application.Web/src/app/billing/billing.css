@@ -1,0 +1,247 @@
+:host {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.billing-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px;
+}
+.billing-header,
+.billing-actions,
+.billing-dialog-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.billing-header,
+.billing-dialog-header {
+  justify-content: space-between;
+}
+.billing-heading {
+  margin: 32px 0 24px;
+}
+.billing-heading h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+.billing-heading p,
+.billing-muted {
+  color: var(--muted);
+}
+.billing-section {
+  padding: 24px;
+  margin: 20px 0;
+}
+.billing-section h2,
+.billing-dialog h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.billing-actions {
+  margin: 16px 0;
+}
+.billing-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.billing-plan {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.billing-plan h3 {
+  font-size: 18px;
+}
+.billing-plan p,
+.billing-section dd,
+.billing-dialog p {
+  overflow-wrap: anywhere;
+}
+.billing-price {
+  font-size: 24px;
+  color: var(--green);
+}
+.billing-offer {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  width: 100%;
+}
+.billing-offer button {
+  margin-top: 8px;
+}
+.billing-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+}
+.billing-facts dt {
+  color: var(--muted);
+}
+.billing-facts dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.billing-coupon {
+  margin-top: 20px;
+  max-width: 440px;
+}
+.billing-shell .field input,
+.billing-shell .field select,
+.billing-dialog .field input,
+.billing-dialog .field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+}
+.billing-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+.billing-table {
+  min-width: 800px;
+}
+.billing-table td {
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.billing-management-table {
+  min-width: 1050px;
+  table-layout: fixed;
+}
+.billing-management-table th,
+.billing-management-table td {
+  padding-inline: 12px;
+}
+.billing-management-table .billing-name-column {
+  width: 27%;
+}
+.billing-management-table .billing-status-column {
+  width: 110px;
+}
+.billing-management-table .billing-actions-column {
+  width: 90px;
+}
+.billing-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+}
+.billing-dialog::backdrop {
+  background: #0006;
+}
+.billing-dialog-header,
+.billing-dialog-content,
+.billing-dialog-footer {
+  padding: 20px;
+}
+.billing-dialog-header {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.billing-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  justify-content: flex-end;
+}
+.billing-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.billing-form-grid .field {
+  margin: 0;
+}
+.billing-form-grid .wide {
+  grid-column: 1 / -1;
+}
+.billing-dialog .notice {
+  margin: 16px 20px;
+}
+.billing-dialog .field-hint {
+  display: block;
+  font-size: 12px;
+}
+.billing-shell .button,
+.billing-dialog .button {
+  min-height: 40px;
+  white-space: normal;
+}
+.billing-status {
+  display: inline-block;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .billing-shell {
+    padding: 20px 12px;
+  }
+  .billing-header .wordmark {
+    font-size: 18px;
+  }
+  .billing-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .billing-section {
+    padding: 18px;
+  }
+}
+
+.billing-toolbar {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.billing-toolbar .field {
+  flex: 1 1 280px;
+  margin: 0;
+  max-width: 420px;
+}
+.billing-toolbar .field input {
+  box-sizing: border-box;
+  height: 44px;
+  padding-block: 0;
+}
+.billing-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+}
+.billing-toolbar-actions .button {
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0;
+  padding-block: 0;
+  white-space: nowrap;
+}

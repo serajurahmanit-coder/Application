@@ -1,0 +1,144 @@
+<button
+  type="button"
+  class="button button-outline"
+  aria-label="Administration menu"
+  aria-controls="admin-management-menu"
+  [attr.aria-expanded]="isOpen()"
+  [disabled]="disabled()"
+  (click)="open()"
+>
+  <span aria-hidden="true">&#9776;</span>
+</button>
+<dialog
+  #drawer
+  id="admin-management-menu"
+  class="management-drawer"
+  aria-labelledby="management-drawer-title"
+  (click)="backdrop($event)"
+  (keydown)="trapFocus($event)"
+  (close)="isOpen.set(false)"
+>
+  <div class="drawer-content">
+    <div class="drawer-header">
+      <div class="wordmark" id="management-drawer-title">
+        <span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span>
+      </div>
+      <button
+        type="button"
+        class="drawer-close"
+        aria-label="Close administration menu"
+        autofocus
+        (click)="close()"
+      >
+        &#215;
+      </button>
+    </div>
+    <span class="drawer-caption">{{ auth.isAdmin() ? 'ADMINISTRATION' : 'WORKSPACE' }}</span>
+    <nav class="management-menu" [attr.aria-label]="auth.isAdmin() ? 'Administration tools' : 'Workspace tools'">
+      @if (auth.isSuperAdmin()) {
+        <button
+          type="button"
+          class="drawer-item drawer-disclosure"
+          aria-controls="subscription-management-actions"
+          [attr.aria-expanded]="subscriptionsOpen()"
+          (click)="subscriptionsOpen.set(!subscriptionsOpen())"
+        >
+          <span class="drawer-icon" aria-hidden="true">&#9638;</span
+          ><span>Subscription management</span>
+          <span class="drawer-chevron" aria-hidden="true">{{
+            subscriptionsOpen() ? '&#9652;' : '&#9662;'
+          }}</span>
+        </button>
+        @if (subscriptionsOpen()) {
+          <div id="subscription-management-actions" class="management-menu-actions">
+            <a
+              class="drawer-subitem"
+              routerLink="/admin/subscriptions"
+              [queryParams]="{ section: 'plans' }"
+              (click)="close()"
+              >View plans</a
+            >
+            <a
+              class="drawer-subitem"
+              routerLink="/admin/subscriptions"
+              [queryParams]="{ section: 'plans', action: 'add' }"
+              (click)="close()"
+              >Add plan</a
+            >
+            <a
+              class="drawer-subitem"
+              routerLink="/admin/subscriptions"
+              [queryParams]="{ section: 'coupons' }"
+              (click)="close()"
+              >View coupons</a
+            >
+            <a
+              class="drawer-subitem"
+              routerLink="/admin/subscriptions"
+              [queryParams]="{ section: 'coupons', action: 'add' }"
+              (click)="close()"
+              >Add coupon</a
+            >
+            <a
+              class="drawer-subitem"
+              routerLink="/admin/subscriptions"
+              [queryParams]="{ section: 'subscriptions' }"
+              (click)="close()"
+              >User subscriptions</a
+            >
+          </div>
+        }
+      }
+      @if (auth.isAdmin()) {
+        <button type="button" class="drawer-item" (click)="selectRecords('activity')">
+          <span class="drawer-icon" aria-hidden="true">&#9671;</span> Activity tracking
+        </button>
+        <button
+          type="button"
+          class="drawer-item drawer-disclosure"
+          aria-controls="user-management-actions"
+          [attr.aria-expanded]="usersOpen()"
+          (click)="usersOpen.set(!usersOpen())"
+        >
+          <span class="drawer-icon" aria-hidden="true">&#9881;</span><span>User Management</span>
+          <span class="drawer-chevron" aria-hidden="true">{{
+            usersOpen() ? '&#9652;' : '&#9662;'
+          }}</span>
+        </button>
+        @if (usersOpen()) {
+          <div id="user-management-actions" class="management-menu-actions">
+            <button type="button" class="drawer-subitem" (click)="selectRecords('users')">
+              View Users
+            </button>
+            <button type="button" class="drawer-subitem" (click)="addUser()">Add user</button>
+          </div>
+        }
+      }
+      @if (auth.hasRole('User')) {
+        <a class="drawer-item" routerLink="/home" (click)="close()"
+          ><span class="drawer-icon" aria-hidden="true">&#9638;</span> Overview</a
+        >
+      }
+      @if (auth.isSuperAdmin()) {
+        <a class="drawer-item" routerLink="/permissions" (click)="close()"
+          ><span class="drawer-icon" aria-hidden="true">&#9881;</span> Role permissions</a
+        >
+      }
+      @if (auth.hasRole('Super Admin', 'Manager')) {
+        <a class="drawer-item" routerLink="/customers" (click)="close()"
+          ><span class="drawer-icon" aria-hidden="true">&#9673;</span> Customers</a
+        >
+      }
+      @if (auth.hasRole('Super Admin', 'Support', 'User')) {
+        <a class="drawer-item" routerLink="/tickets" (click)="close()"
+          ><span class="drawer-icon" aria-hidden="true">&#9993;</span> Tickets</a
+        >
+      }
+      @if (auth.hasRole('Super Admin', 'Accountant')) {
+        <a class="drawer-item" routerLink="/payments" (click)="close()"
+          ><span class="drawer-icon" aria-hidden="true">&#9636;</span> Payments &amp; reports</a
+        >
+      }
+    </nav>
+  </div>
+</dialog>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+	<TargetFramework>net10.0</TargetFramework>
+	<Nullable>enable</Nullable>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<UserSecretsId>Application-Identity-local-development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+	<PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+	<ProjectReference Include="..\..\Application.Common\Application.Authentication\Application.Authentication.csproj" />
+	<ProjectReference Include="..\Application.Identity.Services\Application.Identity.Services.csproj" />
+	<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+</Project>

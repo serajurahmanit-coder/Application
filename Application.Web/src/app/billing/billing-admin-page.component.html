@@ -1,0 +1,733 @@
+<main class="billing-shell">
+  <header class="billing-header">
+    <app-admin-navigation
+      [disabled]="saving()"
+      (records)="navigateToUsers($event)"
+      (createUser)="navigateToUsers('users', true)"
+    />
+    <a class="wordmark" routerLink="/admin"
+      ><span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span></a
+    >
+  </header>
+  <div class="billing-heading">
+    <span class="eyebrow">ADMINISTRATION</span>
+    <h1>
+      {{
+        tab() === 'coupons'
+          ? 'View coupons'
+          : tab() === 'subscriptions'
+            ? 'User subscriptions'
+            : 'View plans'
+      }}
+    </h1>
+  </div>
+  @if (error()) {
+    <div class="notice notice-error" role="alert">
+      {{ error() }} Displayed records may be out of date. Refresh to retry.
+    </div>
+  }
+  @if (message()) {
+    <div class="notice" role="status">{{ message() }}</div>
+  }
+  @if (tab() === 'subscriptions') {
+    <div class="billing-actions">
+      <button
+        type="button"
+        class="button button-outline"
+        (click)="load()"
+        [disabled]="loading() || saving()"
+      >
+        {{ loading() ? 'Loading...' : 'Refresh records' }}
+      </button>
+    </div>
+  }
+  @if (tab() === 'plans') {
+    <p class="notice" role="note">
+      Edit creates a versioned package; published subscriber agreements are preserved. Add a price
+      for each offered billing cycle, then publish. Deactivation blocks new purchases, not existing
+      paid access. Session limits count sign-ins, not physical devices.
+    </p>
+    <div class="billing-toolbar">
+      <div class="field">
+        <label for="plan-search">Search plans</label>
+        <input
+          id="plan-search"
+          type="search"
+          maxlength="200"
+          placeholder="Name, code, status, visibility or price"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <div class="billing-toolbar-actions">
+        <button
+          type="button"
+          class="button button-outline"
+          (click)="load()"
+          [disabled]="loading() || saving()"
+        >
+          {{ loading() ? 'Loading...' : 'Refresh records' }}
+        </button>
+        <button
+          type="button"
+          class="button button-primary"
+          (click)="open('plan')"
+          [disabled]="loading() || saving()"
+        >
+          + Add Plan
+        </button>
+      </div>
+    </div>
+    <div
+      class="table-scroll data-panel"
+      role="region"
+      aria-label="Subscription plans"
+      tabindex="0"
+      [attr.aria-busy]="loading()"
+    >
+      <table class="billing-table billing-management-table">
+        <thead>
+          <tr>
+            <th class="billing-name-column">PLAN</th>
+            <th>VERSION</th>
+            <th>SESSIONS / TRIAL</th>
+            <th>OFFERED PRICES</th>
+            <th class="billing-status-column">STATUS</th>
+            <th class="billing-actions-column">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plan of filteredPlans(); track plan.id) {
+            <tr>
+              <td>
+                <strong>{{ plan.name }}</strong>
+                <p>{{ plan.code }}</p>
+                <p class="billing-muted">{{ plan.description }}</p>
+              </td>
+              <td>
+                {{ plan.version }}
+                <p>{{ plan.status || 'Check publication' }}</p>
+              </td>
+              <td>
+                {{ plan.maxActiveSessions }} sessions
+                <p>{{ plan.trialDays }} trial days</p>
+              </td>
+              <td>
+                @for (price of plan.prices; track price.id) {
+                  <p>
+                    {{ price.amount | currency: price.currency }} /
+                    {{ cycle(price.intervalMonths) }} ({{ price.isActive ? 'offered' : 'retired' }})
+                  </p>
+                } @empty {
+                  <p>{{ plan.code === 'FREE' ? 'No recurring charge' : 'No approved prices' }}</p>
+                }
+              </td>
+              <td>
+                <span class="billing-status">{{ plan.isActive ? 'Active' : 'Inactive' }}</span>
+                <p>{{ plan.isPublic ? 'Public' : 'Hidden' }}</p>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="user-action-icon"
+                  [attr.popovertarget]="'plan-actions-' + plan.id"
+                  [attr.aria-controls]="'plan-actions-' + plan.id"
+                  [attr.aria-expanded]="openActions() === 'plan-' + plan.id"
+                  [attr.aria-label]="'More actions for plan ' + plan.name"
+                  title="More actions"
+                  [disabled]="loading() || saving()"
+                  (click)="positionActions($event, planActions)"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="5" r="1.8" />
+                    <circle cx="12" cy="12" r="1.8" />
+                    <circle cx="12" cy="19" r="1.8" />
+                  </svg>
+                </button>
+                <div
+                  #planActions
+                  popover="auto"
+                  [id]="'plan-actions-' + plan.id"
+                  class="user-actions-popover"
+                  [attr.aria-label]="'Actions for plan ' + plan.name"
+                  (toggle)="actionsToggled('plan-' + plan.id, $event)"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Edit ' + plan.name"
+                    [disabled]="loading() || saving()"
+                    (click)="planActions.hidePopover(); open('plan', plan)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 20l4.3-1 10-10-3.3-3.3-10 10L4 20Z" />
+                      <path d="M13.5 7.2l3.3 3.3M15 5.7l1.5-1.5a2.3 2.3 0 0 1 3.3 3.3L18.3 9" />
+                    </svg>
+                    Edit
+                  </button>
+                  @if (plan.code !== 'FREE') {
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Add price for ' + plan.name"
+                      [disabled]="loading() || saving()"
+                      (click)="planActions.hidePopover(); open('price', plan)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      Add price
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Publish ' + plan.name"
+                    [disabled]="loading() || saving()"
+                    (click)="planActions.hidePopover(); open('publish', plan)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 16V4m-5 5 5-5 5 5M5 16v3h14v-3" />
+                    </svg>
+                    Publish
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="(plan.isActive ? 'Deactivate ' : 'Activate ') + plan.name"
+                    [title]="
+                      plan.code === 'FREE'
+                        ? 'Free plan cannot be deactivated'
+                        : plan.isActive
+                          ? 'Deactivate plan'
+                          : 'Activate plan'
+                    "
+                    [disabled]="loading() || saving() || plan.code === 'FREE'"
+                    (click)="planActions.hidePopover(); open('activation', plan)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 3v9M7 5.8a8 8 0 1 0 10 0" />
+                    </svg>
+                    {{ plan.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                {{
+                  loading()
+                    ? 'Loading plans...'
+                    : error()
+                      ? 'Plans unavailable. Refresh to retry.'
+                      : search()
+                        ? 'No plans match your search.'
+                        : 'No plans found.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (tab() === 'coupons') {
+    <p class="notice" role="note">
+      One coupon per quote. Pricing previews do not consume redemption capacity. Discounts are not
+      charged or redeemed until a verified checkout integration is available.
+    </p>
+    <div class="billing-toolbar">
+      <div class="field">
+        <label for="coupon-search">Search coupons</label>
+        <input
+          id="coupon-search"
+          type="search"
+          maxlength="200"
+          placeholder="Code, discount type, value or status"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <div class="billing-toolbar-actions">
+        <button
+          type="button"
+          class="button button-outline"
+          (click)="load()"
+          [disabled]="loading() || saving()"
+        >
+          {{ loading() ? 'Loading...' : 'Refresh records' }}
+        </button>
+        <button
+          type="button"
+          class="button button-primary"
+          (click)="open('coupon')"
+          [disabled]="loading() || saving()"
+        >
+          + Add Coupon
+        </button>
+      </div>
+    </div>
+    <div
+      class="table-scroll data-panel"
+      role="region"
+      aria-label="Discount coupons"
+      tabindex="0"
+      [attr.aria-busy]="loading()"
+    >
+      <table class="billing-table billing-management-table">
+        <thead>
+          <tr>
+            <th>CODE</th>
+            <th>DISCOUNT</th>
+            <th>VALIDITY</th>
+            <th>LIMITS</th>
+            <th class="billing-status-column">STATUS</th>
+            <th class="billing-actions-column">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (coupon of filteredCoupons(); track coupon.id) {
+            <tr>
+              <td>{{ coupon.code }}</td>
+              <td>
+                {{
+                  coupon.discountType === 'Percentage'
+                    ? coupon.value + '%'
+                    : (coupon.value | currency: coupon.currency || 'INR')
+                }}
+              </td>
+              <td>
+                {{ coupon.startsAt | date: 'medium' }}
+                <p>Until: {{ coupon.endsAt ? (coupon.endsAt | date: 'medium') : 'No expiry' }}</p>
+              </td>
+              <td>
+                {{ coupon.maxRedemptions ?? 'Unlimited' }} overall
+                <p>{{ coupon.maxPerUser }} per user</p>
+              </td>
+              <td>
+                <span class="billing-status">{{ coupon.isActive ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="user-action-icon"
+                  [attr.popovertarget]="'coupon-actions-' + coupon.id"
+                  [attr.aria-controls]="'coupon-actions-' + coupon.id"
+                  [attr.aria-expanded]="openActions() === 'coupon-' + coupon.id"
+                  [attr.aria-label]="'More actions for coupon ' + coupon.code"
+                  title="More actions"
+                  [disabled]="loading() || saving()"
+                  (click)="positionActions($event, couponActions)"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="5" r="1.8" />
+                    <circle cx="12" cy="12" r="1.8" />
+                    <circle cx="12" cy="19" r="1.8" />
+                  </svg>
+                </button>
+                <div
+                  #couponActions
+                  popover="auto"
+                  [id]="'coupon-actions-' + coupon.id"
+                  class="user-actions-popover"
+                  [attr.aria-label]="'Actions for coupon ' + coupon.code"
+                  (toggle)="actionsToggled('coupon-' + coupon.id, $event)"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Edit coupon ' + coupon.code"
+                    [disabled]="loading() || saving()"
+                    (click)="couponActions.hidePopover(); open('coupon', null, coupon)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 20l4.3-1 10-10-3.3-3.3-10 10L4 20Z" />
+                      <path d="M13.5 7.2l3.3 3.3M15 5.7l1.5-1.5a2.3 2.3 0 0 1 3.3 3.3L18.3 9" />
+                    </svg>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="
+                      (coupon.isActive ? 'Deactivate coupon ' : 'Activate coupon ') + coupon.code
+                    "
+                    [disabled]="loading() || saving()"
+                    (click)="couponActions.hidePopover(); open('activation', null, coupon)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 3v9M7 5.8a8 8 0 1 0 10 0" />
+                    </svg>
+                    {{ coupon.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                {{
+                  loading()
+                    ? 'Loading coupons...'
+                    : error()
+                      ? 'Coupons unavailable. Refresh to retry.'
+                      : search()
+                        ? 'No coupons match your search.'
+                        : 'No coupons yet.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div
+      class="table-scroll data-panel"
+      role="region"
+      aria-label="User subscriptions"
+      tabindex="0"
+      [attr.aria-busy]="loading()"
+    >
+      <table class="billing-table">
+        <thead>
+          <tr>
+            <th>USER</th>
+            <th>PLAN</th>
+            <th>STATUS</th>
+            <th>TRIAL ENDS</th>
+            <th>PERIOD ENDS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (subscription of subscriptions(); track subscription.userId) {
+            <tr>
+              <td>{{ subscription.displayName }}</td>
+              <td>{{ subscription.planName }}</td>
+              <td>{{ subscription.status }}</td>
+              <td>
+                {{ subscription.trialEndsAt ? (subscription.trialEndsAt | date: 'medium') : '-' }}
+              </td>
+              <td>
+                {{
+                  subscription.currentPeriodEnd
+                    ? (subscription.currentPeriodEnd | date: 'medium')
+                    : '-'
+                }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                {{
+                  loading()
+                    ? 'Loading subscriptions...'
+                    : error()
+                      ? 'Subscriptions unavailable. Refresh to retry.'
+                      : 'No subscriptions found.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="billing-actions" aria-label="Subscription pages">
+      <button
+        type="button"
+        class="button button-outline"
+        (click)="load(subscriptionPage() - 1)"
+        [disabled]="loading() || saving() || subscriptionPage() === 1"
+      >
+        Previous page
+      </button>
+      <span aria-live="polite">Page {{ subscriptionPage() }}</span>
+      <button
+        type="button"
+        class="button button-outline"
+        (click)="load(subscriptionPage() + 1)"
+        [disabled]="loading() || saving() || subscriptions().length < subscriptionPageSize"
+      >
+        Next page
+      </button>
+    </nav>
+  }
+  <dialog
+    #editorDialog
+    class="billing-dialog"
+    aria-labelledby="billing-editor-heading"
+    (cancel)="close($event)"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate [attr.aria-busy]="saving()">
+      <div class="billing-dialog-header">
+        <h2 id="billing-editor-heading">
+          {{
+            editor() === 'plan'
+              ? selectedPlan()
+                ? 'Edit plan version'
+                : 'Add plan'
+              : editor() === 'price'
+                ? 'Add INR price'
+                : editor() === 'coupon'
+                  ? selectedCoupon()
+                    ? 'Edit coupon'
+                    : 'Add coupon'
+                  : editor() === 'publish'
+                    ? 'Publish plan version'
+                    : 'Change availability'
+          }}
+        </h2>
+        <button
+          type="button"
+          class="button button-outline"
+          aria-label="Close billing editor"
+          (click)="close()"
+          [disabled]="saving()"
+        >
+          &#215;
+        </button>
+      </div>
+      <div class="billing-dialog-content">
+        @if (editor() === 'plan') {
+          <div class="billing-form-grid">
+            <div class="field">
+              <label for="plan-code">Plan code</label
+              ><input
+                id="plan-code"
+                formControlName="code"
+                maxlength="50"
+                [readOnly]="!!selectedPlan()"
+                [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+              /><span class="field-hint"
+                >Uppercase letters, digits and underscore; immutable after creation.</span
+              >
+            </div>
+            <div class="field">
+              <label for="plan-name">Plan name</label
+              ><input
+                id="plan-name"
+                formControlName="name"
+                maxlength="100"
+                [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+              />
+            </div>
+            <div class="field wide">
+              <label for="plan-description">Description</label
+              ><input id="plan-description" formControlName="description" maxlength="1000" />
+            </div>
+            <div class="field">
+              <label for="plan-order">Tier order</label
+              ><input
+                id="plan-order"
+                type="number"
+                formControlName="tierOrder"
+                min="0"
+                max="10000"
+                step="1"
+                [attr.aria-invalid]="
+                  form.controls.tierOrder.touched && form.controls.tierOrder.invalid
+                "
+              />
+            </div>
+            <div class="field">
+              <label for="plan-sessions">Concurrent session limit</label
+              ><input
+                id="plan-sessions"
+                type="number"
+                formControlName="maxActiveSessions"
+                min="1"
+                max="1000"
+                step="1"
+                [attr.aria-invalid]="
+                  form.controls.maxActiveSessions.touched && form.controls.maxActiveSessions.invalid
+                "
+              />
+            </div>
+            <div class="field">
+              <label for="plan-trial">Trial days</label
+              ><input
+                id="plan-trial"
+                type="number"
+                formControlName="trialDays"
+                min="0"
+                max="365"
+                step="1"
+                [attr.aria-invalid]="
+                  form.controls.trialDays.touched && form.controls.trialDays.invalid
+                "
+              /><span class="field-hint"
+                >Self-service trial currently supports Professional for 7 days only.</span
+              >
+            </div>
+            <label><input type="checkbox" formControlName="isPublic" /> Visible in catalogue</label>
+          </div>
+        } @else if (editor() === 'price') {
+          <p>
+            New price for {{ selectedPlan()?.name }}. Existing subscriber agreements retain their
+            original price. Matching offered cycle prices are retired, not deleted.
+          </p>
+          <div class="billing-form-grid">
+            <div class="field">
+              <label for="price-cycle">Billing cycle</label
+              ><select id="price-cycle" formControlName="intervalMonths">
+                <option [ngValue]="1">Monthly</option>
+                <option [ngValue]="3">Quarterly</option>
+                <option [ngValue]="12">Yearly</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="price-amount">Full-cycle amount (INR)</label
+              ><input
+                id="price-amount"
+                type="number"
+                min="0.01"
+                max="10000000"
+                step="0.01"
+                formControlName="amount"
+                [attr.aria-invalid]="form.controls.amount.touched && form.controls.amount.invalid"
+              />
+            </div>
+          </div>
+        } @else if (editor() === 'coupon') {
+          <div class="billing-form-grid">
+            <div class="field">
+              <label for="discount-code">Coupon code</label
+              ><input
+                id="discount-code"
+                formControlName="code"
+                maxlength="50"
+                [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+              />
+            </div>
+            <div class="field">
+              <label for="discount-type">Discount type</label
+              ><select id="discount-type" formControlName="discountType">
+                <option value="Percentage">Percentage</option>
+                <option value="FixedAmount">Fixed INR amount</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="discount-value">Discount value</label
+              ><input
+                id="discount-value"
+                type="number"
+                min="0.01"
+                max="1000000000"
+                step="0.01"
+                formControlName="value"
+                [attr.aria-invalid]="form.controls.value.touched && form.controls.value.invalid"
+              />
+              <span class="field-hint"
+                >Positive amount with at most two decimal places; percentage cannot exceed
+                100.</span
+              >
+            </div>
+            <div class="field">
+              <label for="discount-user-limit">Maximum uses per user</label
+              ><input
+                id="discount-user-limit"
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                formControlName="maxPerUser"
+                [attr.aria-invalid]="
+                  form.controls.maxPerUser.touched && form.controls.maxPerUser.invalid
+                "
+              />
+            </div>
+            <div class="field">
+              <label for="discount-start">Starts at (local time)</label
+              ><input
+                id="discount-start"
+                type="datetime-local"
+                formControlName="startsAt"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="discount-end">Ends at (optional, local time)</label
+              ><input id="discount-end" type="datetime-local" formControlName="endsAt" />
+            </div>
+            <div class="field">
+              <label for="discount-limit">Overall redemption limit (optional)</label
+              ><input
+                id="discount-limit"
+                type="number"
+                min="1"
+                max="1000000000"
+                step="1"
+                formControlName="maxRedemptions"
+                [attr.aria-invalid]="
+                  form.controls.maxRedemptions.touched && form.controls.maxRedemptions.invalid
+                "
+              />
+              <span class="field-hint"
+                >Leave blank for no overall cap; otherwise this must be at least the maximum uses
+                per user.</span
+              >
+            </div>
+          </div>
+        } @else if (editor() === 'publish') {
+          <p>
+            Publish version {{ selectedPlan()?.version }} of {{ selectedPlan()?.name }}? Check
+            session limits, trial policy and all offered cycle prices before continuing. This does
+            not enable live payment collection.
+          </p>
+        } @else {
+          <p>
+            {{ (selectedPlan() || selectedCoupon())?.isActive ? 'Deactivate' : 'Activate' }}
+            {{ selectedPlan()?.name || selectedCoupon()?.code }}? Existing invoices and paid
+            agreements are preserved.
+          </p>
+        }
+      </div>
+      <div class="billing-actions billing-dialog-footer">
+        <button type="button" class="button button-outline" (click)="close()" [disabled]="saving()">
+          Cancel</button
+        ><button type="submit" class="button button-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+</main>

@@ -1,0 +1,96 @@
+<main class="auth-layout">
+  <aside appBrandPanel></aside>
+  <section class="auth-content" aria-labelledby="mobile-title">
+    <header class="auth-topbar">
+      <a class="mobile-wordmark wordmark" routerLink="/login"
+        ><span class="brand-icon">w.</span> workspace</a
+      >
+      <a class="subtle-link" routerLink="/login">Back to sign in</a>
+    </header>
+    <div class="auth-form-wrap">
+      <div class="form-symbol" aria-hidden="true">&#9742;</div>
+      <span class="eyebrow">DEVELOPMENT ONLY</span>
+      <h2 id="mobile-title">Test mobile OTP.</h2>
+      <p class="form-description">Simulate the mobile verification flow for your signup account.</p>
+      <div class="notice" role="note">
+        No SMS is sent. This test does not prove phone ownership and must not be used for real
+        users.
+      </div>
+      @if (shownChallenge(); as challenge) {
+        <div class="notice notice-success" role="status">
+          <div>Mobile number: {{ challenge.mobileNumber }}</div>
+          <div>
+            Development OTP:
+            <strong data-testid="development-otp">{{ challenge.developmentCode }}</strong>
+          </div>
+          <div>Single-use test code; expires in 10 minutes.</div>
+        </div>
+      } @else {
+        <p class="field-hint">
+          Enter your signup email and request a test code. After a reload, wait for the server's
+          60-second cooldown before requesting another.
+        </p>
+      }
+      @if (error()) {
+        <div class="notice notice-error" role="alert">{{ error() }}</div>
+      }
+      @if (info()) {
+        <div class="notice" role="status">{{ info() }}</div>
+      }
+      <form [formGroup]="form" (ngSubmit)="verify()" [attr.aria-busy]="busy()" novalidate>
+        <div class="field">
+          <label for="email">Signup email</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            maxlength="100"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+            aria-describedby="email-help"
+          />
+          <span id="email-help" class="field-hint field-error">
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              Enter a valid signup email.
+            }
+          </span>
+        </div>
+        <div class="field">
+          <label for="code">Mobile test code</label>
+          <input
+            id="code"
+            class="otp-input"
+            formControlName="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            placeholder="000000"
+            [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+            aria-describedby="code-help"
+          />
+          <span id="code-help" class="field-hint field-error">
+            @if (form.controls.code.touched && form.controls.code.invalid) {
+              Enter the 6-digit test code shown above.
+            }
+          </span>
+        </div>
+        <button class="button button-primary auth-submit" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Please wait...' : 'Verify mobile test code' }}
+        </button>
+      </form>
+      <p class="auth-switch">
+        <button
+          class="link-button"
+          type="button"
+          (click)="resend()"
+          [disabled]="busy() || cooldown() > 0"
+        >
+          {{ cooldown() > 0 ? 'New code in ' + cooldown() + 's' : 'Generate new test code' }}
+        </button>
+      </p>
+    </div>
+    <footer class="auth-footer">
+      <span>Workspace &copy; 2026</span><span>Development test mode</span>
+    </footer>
+  </section>
+</main>

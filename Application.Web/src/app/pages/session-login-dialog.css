@@ -1,0 +1,27 @@
+.session-login-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.session-login-dialog::backdrop {
+  background: #0006;
+}
+.session-login-dialog h2 {
+  margin-top: 0;
+}
+.session-login-dialog p {
+  line-height: 1.6;
+}
+.session-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}

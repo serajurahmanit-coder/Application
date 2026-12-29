@@ -1,0 +1,886 @@
+<div class="dashboard">
+  <aside class="sidebar admin-sidebar">
+    <a class="wordmark" routerLink="/admin"
+      ><span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span></a
+    >
+    <span class="nav-caption">ADMINISTRATION</span>
+    <nav aria-label="Admin navigation">
+      <a class="nav-item active" routerLink="/admin" aria-current="page"
+        ><span aria-hidden="true">&#9638;</span> Admin overview<span class="nav-active-dot"></span
+      ></a>
+      <button type="button" class="nav-item" (click)="showRecords('activity')">
+        <span aria-hidden="true">&#9671;</span> Activity tracking
+      </button>
+      <button type="button" class="nav-item" (click)="showRecords('users')">
+        <span aria-hidden="true">&#9673;</span> View Users
+      </button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-note">
+        <span class="mini-label">CONTROL &amp; VISIBILITY</span>
+        <h3>Your workspace.<br />A clearer overview.</h3>
+      </div>
+      <div class="sidebar-account">
+        <span class="user-avatar">A</span>
+        <div>
+          <strong>{{ auth.displayName() }}</strong><span>{{ auth.user()?.roles?.join(', ') }}</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="dashboard-main">
+    <header class="dashboard-topbar">
+      <div class="admin-header-brand">
+        <app-admin-navigation
+          (opened)="profileMenuOpen.set(false)"
+          (records)="showRecords($event)"
+          (createUser)="openEditor('create')"
+        />
+        <span
+          ><span class="breadcrumb">Workspace <span>/</span></span> Administration</span
+        >
+      </div>
+      <div class="topbar-actions admin-profile-wrapper">
+        <span class="today">{{ today | date: 'EEE, MMM d' }}</span>
+        <button
+          #profileButton
+          type="button"
+          class="user-avatar profile-toggle"
+          aria-label="Admin profile menu"
+          aria-controls="admin-profile-menu"
+          [attr.aria-expanded]="profileMenuOpen()"
+          (click)="profileMenuOpen.set(!profileMenuOpen())"
+        >
+          <svg
+            aria-hidden="true"
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="3.5"></circle>
+            <path d="M5 20a7 7 0 0 1 14 0"></path>
+          </svg>
+        </button>
+        @if (profileMenuOpen()) {
+          <nav
+            id="admin-profile-menu"
+            class="profile-menu"
+            aria-label="Admin profile"
+            (keydown.escape)="profileMenuOpen.set(false); profileButton.focus()"
+          >
+            <strong>{{ auth.displayName() }}</strong>
+            <a routerLink="/subscription">My subscription</a>
+            <a routerLink="/profile" [queryParams]="{ section: 'manage' }">Manage profile</a>
+            <a routerLink="/profile" [queryParams]="{ section: 'password' }">Change password</a>
+            <button type="button" (click)="logout()" [disabled]="signingOut()">
+              {{ signingOut() ? 'Signing out...' : 'Sign out' }}
+            </button>
+          </nav>
+        }
+      </div>
+    </header>
+    <div class="dashboard-body">
+      @if (logoutError()) {
+        <div class="notice notice-error" role="alert">
+          Sign out failed: {{ logoutError() }} Your session has not been cleared.
+        </div>
+      }
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">ADMIN CONTROL CENTER</span>
+          <h1>Workspace overview<span class="heading-dot">.</span></h1>
+          <p>Monitor accounts and administrator activity from one dedicated dashboard.</p>
+        </div>
+        <span class="status-pill"><span></span> Admin access</span>
+      </div>
+      <section class="welcome-banner admin-banner" aria-label="Administrator overview">
+        <div>
+          <span class="banner-label">VISIBILITY WITHOUT THE GUESSWORK</span>
+          <h2>Every account. A clearer picture.</h2>
+          <p>
+            Public signup creates general users only. Use User Management to create or update an
+            account with one of the six fixed workspace roles.
+          </p>
+        </div>
+      </section>
+      @if (error()) {
+        <div class="notice notice-error" role="alert">
+          {{ error() }} Data below may be out of date. Use Refresh dashboard to retry.
+        </div>
+      }
+      <section class="admin-metrics" aria-label="Workspace statistics" [attr.aria-busy]="loading()">
+        <article class="metric-card">
+          <div class="metric-label">TOTAL ACCOUNTS</div>
+          <h3>{{ summary()?.totalAccounts ?? '--' }}</h3>
+          <p>All registered accounts</p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">GENERAL USERS</div>
+          <h3>{{ summary()?.generalAccounts ?? '--' }}</h3>
+          <p>Accounts without Admin access</p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">ADMINISTRATORS</div>
+          <h3>{{ summary()?.adminAccounts ?? '--' }}</h3>
+          <p>Current database role assignments</p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">PENDING VERIFICATION</div>
+          <h3>{{ summary()?.pendingVerification ?? '--' }}</h3>
+          <p>Signup verification incomplete</p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">ACTIVITY / 24 HOURS</div>
+          <h3>{{ summary()?.activityLast24Hours ?? '--' }}</h3>
+          <p>Recorded admin/authentication events</p>
+        </article>
+      </section>
+      @if (editorMode()) {
+        <dialog
+          #editorDialog
+          class="create-user-dialog"
+          aria-labelledby="editor-heading"
+          (cancel)="cancelEditor($event)"
+        >
+          <ng-container [ngTemplateOutlet]="editorContent" />
+        </dialog>
+      }
+      <ng-template #editorContent>
+        @if (editorMode(); as mode) {
+          <section
+            #editorPanel
+            tabindex="-1"
+            class="data-panel management-editor"
+            aria-labelledby="editor-heading"
+          >
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">USER MANAGEMENT</span>
+                <h2 id="editor-heading">
+                  {{
+                    mode === 'create'
+                      ? 'Add user'
+                      : mode === 'edit'
+                        ? 'Update user'
+                        : mode === 'view'
+                          ? 'View user'
+                          : mode === 'deactivate'
+                            ? 'Delete user (deactivate)'
+                            : 'Set temporary password'
+                  }}
+                </h2>
+                <p>
+                  {{
+                    displayName(selectedUser()) ||
+                      'User ID is generated automatically. Contact ownership is not marked verified.'
+                  }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="drawer-close"
+                [attr.aria-label]="mode === 'create' ? 'Close add user' : 'Close user dialog'"
+                (click)="closeEditor()"
+                [disabled]="saving()"
+                autofocus
+              >
+                &#215;
+              </button>
+            </div>
+            @if (mode === 'view' && selectedUser(); as user) {
+              <div class="management-form user-details">
+                <div class="management-form-content">
+                  <p><strong>First name:</strong> {{ user.firstName || 'Not provided' }}</p>
+                  <p><strong>Middle name:</strong> {{ user.middleName || 'Not provided' }}</p>
+                  <p><strong>Last name:</strong> {{ user.lastName || 'Not provided' }}</p>
+                  <p><strong>Login user ID:</strong> {{ user.userId }}</p>
+                  <p>
+                    <strong>Email:</strong> {{ user.email || 'Not provided' }} ({{
+                      user.emailVerified ? 'verified' : 'not verified'
+                    }})
+                  </p>
+                  <p>
+                    <strong>Mobile:</strong> {{ user.mobileNumber || 'Not provided' }} ({{
+                      user.mobileVerified ? 'test verified' : 'not verified'
+                    }})
+                  </p>
+                  <p><strong>Role:</strong> {{ user.roles.join(', ') || 'No role' }}</p>
+                  <p><strong>Status:</strong> {{ userStatus(user) }}</p>
+                  <p>
+                    <strong>Account type:</strong>
+                    {{
+                      user.isManagedAccount
+                        ? 'Admin-managed'
+                        : user.isDevelopmentMobileAccount
+                          ? 'Development mobile test'
+                          : 'Public or legacy'
+                    }}
+                  </p>
+                </div>
+                <div class="management-form-actions">
+                  <button
+                    type="button"
+                    class="button button-outline"
+                    [hidden]="!canManageUser(user)"
+                    (click)="openEditor('edit', user)"
+                  >
+                    Update user
+                  </button>
+                  <button type="button" class="button button-outline" (click)="closeEditor()">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else if (mode === 'deactivate' && selectedUser(); as user) {
+              <div class="management-form">
+                <div class="management-form-content">
+                  <p>
+                    Deactivate <strong>{{ displayName(user) }}</strong>? The account is not
+                    permanently deleted and can be reactivated from Update. Existing sessions will
+                    be revoked.
+                  </p>
+                </div>
+                <div class="management-form-actions">
+                  <button
+                    type="button"
+                    class="button button-primary"
+                    (click)="deactivateUser()"
+                    [disabled]="saving() || !user.isActive"
+                  >
+                    {{ saving() ? 'Deactivating...' : 'Confirm deactivate' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-outline"
+                    (click)="closeEditor()"
+                    [disabled]="saving()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <form
+                class="management-form"
+                (submit)="$event.preventDefault(); saveUser()"
+                [attr.aria-busy]="saving()"
+              >
+                <div class="management-form-content">
+                  @if (mode !== 'password') {
+                    <div class="management-fields" [formGroup]="userForm">
+                      @for (field of nameFields; track field.key) {
+                        <div class="field">
+                          <label [for]="'managed-' + field.key">{{ field.label }}</label>
+                          <input
+                            [id]="'managed-' + field.key"
+                            [formControlName]="field.key"
+                            [autocomplete]="field.autocomplete"
+                            maxlength="100"
+                            [required]="field.required"
+                            [attr.aria-invalid]="
+                              userForm.controls[field.key].touched &&
+                              userForm.controls[field.key].invalid
+                            "
+                            [attr.aria-describedby]="'managed-' + field.key + '-help'"
+                          />
+                          <span
+                            [id]="'managed-' + field.key + '-help'"
+                            class="field-hint"
+                            [class.field-error]="
+                              userForm.controls[field.key].touched &&
+                              userForm.controls[field.key].invalid
+                            "
+                            >{{ nameHelp }}</span
+                          >
+                        </div>
+                      }
+                      <div class="field">
+                        <label for="managed-email">Email</label
+                        ><input
+                          id="managed-email"
+                          formControlName="email"
+                          type="email"
+                          maxlength="100"
+                          autocomplete="off"
+                          required
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="managed-mobile">Mobile number</label
+                        ><input
+                          id="managed-mobile"
+                          formControlName="mobileNumber"
+                          type="tel"
+                          maxlength="25"
+                          autocomplete="off"
+                          required
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="managed-role">Role</label
+                        ><select id="managed-role" formControlName="role">
+                          @for (role of roles; track role) {
+                            <option [value]="role">{{ role }}</option>
+                          }
+                        </select>
+                      </div>
+                      <label class="management-active"
+                        ><input type="checkbox" formControlName="isActive" /> Active account
+                        (uncheck to inactivate)</label
+                      >
+                      @if (userForm.touched && userForm.invalid) {
+                        <p class="field-error" role="alert">
+                          Enter valid first and last names, a valid email and a mobile number with
+                          10-15 digits.
+                        </p>
+                      }
+                    </div>
+                  }
+                  @if (mode !== 'edit') {
+                    <div class="management-fields" [formGroup]="passwordForm">
+                      <div class="field">
+                        <label for="temporary-password">Temporary password</label
+                        ><input
+                          id="temporary-password"
+                          type="password"
+                          formControlName="temporaryPassword"
+                          minlength="12"
+                          maxlength="1024"
+                          autocomplete="new-password"
+                          required
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="confirm-temporary-password">Confirm temporary password</label
+                        ><input
+                          id="confirm-temporary-password"
+                          type="password"
+                          formControlName="confirmPassword"
+                          maxlength="1024"
+                          autocomplete="new-password"
+                          required
+                        />
+                      </div>
+                      @if (passwordForm.touched && passwordForm.invalid) {
+                        <p class="field-error" role="alert">
+                          Use a password of 12-1024 characters and matching confirmation.
+                        </p>
+                      }
+                    </div>
+                    <p class="field-hint">
+                      Share the temporary password securely. The user can change it from Profile;
+                      first-login password change is not enforced. No password is emailed.
+                    </p>
+                  }
+                  @if (mode === 'edit') {
+                    <p class="field-hint">
+                      Saving revokes this user's sessions. Changing contact details resets their
+                      ownership verification. The last usable Super Admin cannot be inactivated,
+                      demoted or made verification-pending.
+                    </p>
+                  }
+                </div>
+                <div class="management-form-actions">
+                  <button class="button button-primary" type="submit" [disabled]="saving()">
+                    {{
+                      saving()
+                        ? 'Saving...'
+                        : mode === 'password'
+                          ? 'Set temporary password'
+                          : 'Save user'
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-outline"
+                    (click)="closeEditor()"
+                    [disabled]="saving()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            }
+          </section>
+        }
+      </ng-template>
+      <section id="admin-records" class="data-panel" aria-labelledby="records-heading">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">WORKSPACE RECORDS</span>
+            <h2 #recordsHeading id="records-heading" tabindex="-1">
+              {{
+                tab() === 'activity'
+                  ? activityUser()
+                    ? 'User activity: ' + displayName(activityUser())
+                    : 'Activity tracking'
+                  : 'User directory'
+              }}
+            </h2>
+            <p>
+              {{
+                tab() === 'activity'
+                  ? activityUser()
+                    ? 'Recorded actions by this user and account changes affecting them.'
+                    : 'Track user activity and account events.'
+                  : 'Manage accounts. Public signup always assigns General user.'
+              }}
+            </p>
+          </div>
+          <div class="records-actions">
+            @if (tab() === 'activity' && activityUser()) {
+              <button
+                type="button"
+                class="button button-outline"
+                (click)="showRecords('activity')"
+                [disabled]="loading()"
+              >
+                All activity
+              </button>
+              <button type="button" class="button button-outline" (click)="showRecords('users')">
+                Back to users
+              </button>
+            }
+            <button class="button button-outline" (click)="load()" [disabled]="loading()">
+              {{ loading() ? 'Refreshing...' : 'Refresh dashboard' }}
+            </button>
+            @if (tab() === 'users') {
+              <button
+                type="button"
+                class="button button-primary"
+                (click)="openEditor('create')"
+                [disabled]="saving()"
+              >
+                Add user
+              </button>
+            }
+          </div>
+        </div>
+        @if (tab() === 'users') {
+          <form class="user-search" (submit)="$event.preventDefault(); searchUsers()" novalidate>
+            <div class="field">
+              <label for="user-search">Search users</label>
+              <input
+                id="user-search"
+                type="search"
+                [formControl]="searchControl"
+                maxlength="200"
+                placeholder="Name, email, mobile, role, status or verification"
+                aria-describedby="user-search-help"
+                [attr.aria-invalid]="searchControl.touched && searchControl.invalid"
+              />
+              <span
+                id="user-search-help"
+                class="field-hint"
+                [class.field-error]="searchControl.touched && searchControl.invalid"
+                >Filters all cached users as you type, without API calls. Up to 200 characters.
+                Refresh dashboard to load database changes.</span
+              >
+            </div>
+            <div class="user-search-actions">
+              <button
+                type="button"
+                class="button button-outline"
+                (click)="searchUsers(true)"
+                [disabled]="loading() || (!search() && !searchControl.value)"
+              >
+                Clear search
+              </button>
+            </div>
+          </form>
+          <p class="user-query-summary" role="status">
+            {{ loading() ? 'Loading users...' : (users()?.totalCount ?? 0) + ' users' }}
+            {{ search() ? ' matching “' + search() + '”' : '' }}
+          </p>
+        }
+        <div
+          class="table-scroll"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="tab() === 'activity' ? 'Activity records' : 'Account records'"
+          [attr.aria-busy]="loading()"
+        >
+          @if (tab() === 'activity') {
+            <table class="activity-directory">
+              <caption class="sr-only">
+                User activity, connection information and admin access attempts
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">TIME</th>
+                  <th scope="col">ACCOUNT</th>
+                  <th scope="col">ACTIVITY</th>
+                  <th scope="col">ENDPOINT</th>
+                  <th scope="col">RESULT</th>
+                  <th scope="col">DEVICE</th>
+                  <th scope="col">IP ADDRESS</th>
+                  <th scope="col">LOCATION</th>
+                  <th scope="col">DETAILS</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (event of activity()?.items ?? []; track event.id) {
+                  <tr>
+                    <td class="admin-nowrap">
+                      {{ event.occurredAt | date: 'MMM d, y, h:mm:ss a' }}
+                    </td>
+                    <td>{{ event.actor }}</td>
+                    <td>
+                      {{ actionLabel(event.action) }}
+                      @if (event.targetUserId) {
+                        <span class="admin-contact admin-muted"
+                          >Target: {{ event.targetUser || event.targetUserId }}</span
+                        >
+                      }
+                      @if (event.details) {
+                        <span class="admin-contact admin-muted">{{ event.details }}</span>
+                      }
+                    </td>
+                    <td class="admin-endpoint">{{ event.method }} {{ event.endpoint || '-' }}</td>
+                    <td>
+                      <span class="weather-pill" [class.admin-denied]="event.statusCode >= 400"
+                        >{{ event.statusCode }}
+                        {{
+                          event.outcome || (event.statusCode >= 400 ? 'Rejected' : 'Success')
+                        }}</span
+                      >
+                    </td>
+                    <td>
+                      <span>{{ event.deviceType || 'Not recorded' }}</span>
+                      <span class="admin-contact admin-muted"
+                        >{{ event.browser || 'Unknown browser' }} /
+                        {{ event.operatingSystem || 'Unknown OS' }}</span
+                      >
+                    </td>
+                    <td>{{ event.ipAddress || 'Not recorded' }}</td>
+                    <td>{{ event.location || 'Unavailable' }}</td>
+                    <td>
+                      <details class="activity-details">
+                        <summary [attr.aria-label]="'Connection details for event ' + event.id">
+                          Connection details
+                        </summary>
+                        <dl>
+                          <dt>Application host</dt>
+                          <dd>{{ event.applicationHost || 'Not recorded' }}</dd>
+                          <dt>Session reference</dt>
+                          <dd>{{ event.sessionId || 'Not recorded' }}</dd>
+                          <dt>Reason code</dt>
+                          <dd>{{ event.reason || 'Not recorded' }}</dd>
+                          <dt>Correlation ID</dt>
+                          <dd>{{ event.correlationId || 'Not recorded' }}</dd>
+                        </dl>
+                        <p>
+                          Device information is an estimate, not verified device identity. IP
+                          location is not an exact address. Application host is not an email or
+                          Windows domain.
+                        </p>
+                      </details>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="9" class="empty-state" role="status">
+                      {{
+                        loading()
+                          ? 'Loading activity...'
+                          : error()
+                            ? 'Unable to load activity. Please retry.'
+                            : 'No activity recorded yet.'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <table class="user-directory">
+              <caption class="sr-only">
+                Registered account directory
+              </caption>
+              <colgroup>
+                <col style="width: 15%" />
+                <col style="width: 22%" />
+                <col style="width: 9%" />
+                <col style="width: 11%" />
+                <col />
+                <col class="user-actions-column" />
+              </colgroup>
+              <thead>
+                <tr>
+                  @for (column of userColumns; track column.key) {
+                    <th
+                      scope="col"
+                      [attr.aria-sort]="
+                        sortColumn() === column.key
+                          ? sortDirection() === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                      "
+                    >
+                      <button
+                        type="button"
+                        class="column-sort"
+                        (click)="sortUsers(column.key)"
+                        [disabled]="loading()"
+                        [attr.aria-label]="
+                          'Sort by ' +
+                          column.label +
+                          (sortColumn() === column.key && sortDirection() === 'asc'
+                            ? ' descending'
+                            : ' ascending')
+                        "
+                      >
+                        {{ column.label }}
+                        <span aria-hidden="true">{{
+                          sortColumn() === column.key
+                            ? sortDirection() === 'asc'
+                              ? '&#8593;'
+                              : '&#8595;'
+                            : '&#8597;'
+                        }}</span>
+                      </button>
+                    </th>
+                  }
+                  <th scope="col">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of users()?.items ?? []; track user.id) {
+                  <tr>
+                    <td>
+                      <div class="directory-user">
+                        <span class="directory-avatar" aria-hidden="true">{{
+                          userInitials(user)
+                        }}</span>
+                        <strong>{{ displayName(user) }}</strong>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="admin-contact">{{ user.email || 'No email' }}</span><span
+                        class="admin-contact admin-muted"
+                        >{{ user.mobileNumber || 'No mobile number' }}</span
+                      >
+                    </td>
+                    <td>
+                      <span
+                        class="directory-role"
+                        [class.directory-role-admin]="user.roles.includes('Admin')"
+                        >{{ user.roles.join(', ') || 'No role' }}</span
+                      >
+                    </td>
+                    <td>
+                      <span
+                        class="directory-status"
+                        [class.directory-status-active]="userStatus(user) === 'Active'"
+                        [class.directory-status-disabled]="!user.isActive"
+                        >{{ userStatus(user) }}</span
+                      >
+                    </td>
+                    <td>
+                      {{ userVerification(user) }}
+                    </td>
+                    <td>
+                      <div class="management-row-actions">
+                        <button
+                          type="button"
+                          class="user-action-icon"
+                          [hidden]="!canManageUser(user)"
+                          (click)="openEditor('edit', user)"
+                          [disabled]="saving()"
+                          [attr.aria-label]="'Update ' + displayName(user)"
+                          title="Update user"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M4 20l4.3-1 10-10-3.3-3.3-10 10L4 20Z" />
+                            <path
+                              d="M13.5 7.2l3.3 3.3M15 5.7l1.5-1.5a2.3 2.3 0 0 1 3.3 3.3L18.3 9"
+                            />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          class="user-action-icon user-action-danger"
+                          [hidden]="!canManageUser(user)"
+                          (click)="openEditor('deactivate', user)"
+                          [disabled]="saving() || !user.isActive"
+                          [attr.aria-label]="'Delete ' + displayName(user) + ' (deactivate)'"
+                          [title]="
+                            user.isActive ? 'Deactivate this user' : 'User is already inactive'
+                          "
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          class="user-action-icon"
+                          [attr.popovertarget]="'user-actions-' + user.id"
+                          [attr.aria-controls]="'user-actions-' + user.id"
+                          [attr.aria-expanded]="openUserActions() === user.id"
+                          [attr.aria-label]="'More actions for ' + displayName(user)"
+                          title="More actions"
+                          [disabled]="saving()"
+                          (click)="positionUserActions($event, userActions)"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <circle cx="12" cy="5" r="1.8" />
+                            <circle cx="12" cy="12" r="1.8" />
+                            <circle cx="12" cy="19" r="1.8" />
+                          </svg>
+                        </button>
+                        <div
+                          #userActions
+                          popover="auto"
+                          [id]="'user-actions-' + user.id"
+                          class="user-actions-popover"
+                          [attr.aria-label]="'Actions for ' + displayName(user)"
+                          (toggle)="userActionsToggled(user.id, $event)"
+                        >
+                          <button
+                            type="button"
+                            [disabled]="saving()"
+                            [attr.aria-label]="'View ' + displayName(user)"
+                            (click)="userActions.hidePopover(); openEditor('view', user)"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              aria-hidden="true"
+                            >
+                              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            View
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="saving()"
+                            [attr.aria-label]="'Change password for ' + displayName(user)"
+                            [hidden]="!canManageUser(user)"
+                            (click)="userActions.hidePopover(); openEditor('password', user)"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              aria-hidden="true"
+                            >
+                              <circle cx="8" cy="9" r="4" />
+                              <path d="m11 12 8 8h3v-3h-3v-3h-3" />
+                            </svg>
+                            Change password
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="loading() || saving()"
+                            [attr.aria-label]="'User activity for ' + displayName(user)"
+                            (click)="userActions.hidePopover(); showUserActivity(user)"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              aria-hidden="true"
+                            >
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M12 7v5l3 2" />
+                            </svg>
+                            User activity
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="empty-state" role="status">
+                      {{
+                        loading()
+                          ? 'Loading accounts...'
+                          : error()
+                            ? 'Unable to load accounts. Please retry.'
+                            : search()
+                              ? 'No users match your search. Clear search to see all users.'
+                              : 'No accounts on this page.'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+        @let records = tab() === 'users' ? users() : activity();
+        <div class="table-footer admin-pagination">
+          <span>Page {{ records?.page ?? 1 }} &middot; {{ records?.totalCount ?? 0 }} records</span>
+          <div>
+            <button
+              class="button button-outline"
+              (click)="changePage(-1)"
+              [disabled]="loading() || !records || records.page <= 1"
+            >
+              Previous page</button
+            ><button
+              class="button button-outline"
+              (click)="changePage(1)"
+              [disabled]="
+                loading() || !records || records.page * records.pageSize >= records.totalCount
+              "
+            >
+              Next page
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="notice admin-audit-note" role="note">
+        Tracking starts when audit migration 005 is applied. Sign-in, incorrect password attempts,
+        session refresh and sign-out are now recorded for all users; older general-user events were
+        not recorded. Includes authenticated admin API access (including rejected requests). It does
+        not reconstruct past activity or track actions outside this application. Refresh to see the
+        latest events, including this page's own access. Migration 006 additionally records account
+        creation, updates, administrator password resets and Profile password changes, with actor
+        and target IDs but no passwords or tokens.
+      </div>
+      <footer class="dashboard-footer">
+        <span>Workspace &copy; 2026 &middot; Administration</span
+        ><span>{{
+          updatedAt() ? 'Last updated ' + (updatedAt() | date: 'h:mm:ss a') : 'Waiting for data'
+        }}</span>
+      </footer>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/Application.Common/">
+    <Project Path="Application.Common/Application.Authentication/Application.Authentication.csproj" />
+  </Folder>
+  <Folder Name="/Application.Core/">
+    <Project Path="Application.Core/Application.CoreAPI/Application.CoreAPI.csproj" />
+    <Project Path="Application.Core/Application.Core.Models/Application.Core.Models.csproj" />
+    <Project Path="Application.Core/Application.Core.Repositories/Application.Core.Repositories.csproj" />
+    <Project Path="Application.Core/Application.Core.Services/Application.Core.Services.csproj" />
+  </Folder>
+  <Folder Name="/Application.Identity/">
+    <Project Path="Application.Identity/Application.Identity/Application.Identity.csproj" />
+    <Project Path="Application.Identity/Application.Identity.Models/Application.Identity.Models.csproj" />
+    <Project Path="Application.Identity/Application.Identity.Repositories/Application.Identity.Repositories.csproj" />
+    <Project Path="Application.Identity/Application.Identity.Services/Application.Identity.Services.csproj" />
+    <Project Path="Application.Identity/Application.Identity.Tests/Application.Identity.Tests.csproj" />
+  </Folder>
+</Solution>

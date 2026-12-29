@@ -1,0 +1,64 @@
+.create-user-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.create-user-dialog::backdrop {
+  background: #0006;
+}
+.management-editor {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.management-editor .section-heading {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+}
+.management-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.management-form-content {
+  display: grid;
+  gap: 20px;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.management-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+.management-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.management-active {
+  display: flex;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+.management-form select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+@media (max-width: 650px) {
+  .management-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,300 @@
+<main class="billing-shell">
+  <header class="billing-header">
+    <a class="wordmark" [routerLink]="auth.landingPage()"
+      ><span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span></a
+    >
+    <a class="button button-outline" [routerLink]="auth.landingPage()">Back to dashboard</a>
+  </header>
+  <div class="billing-heading">
+    <span class="eyebrow">YOUR ACCOUNT</span>
+    <h1>My subscription</h1>
+    <p>Compare plans, manage your trial and review pricing before making a change.</p>
+  </div>
+  @if (error()) {
+    <div class="notice notice-error" role="alert">
+      {{ error() }} Data may be out of date; refresh to retry.
+    </div>
+  }
+  <div class="billing-actions">
+    <button
+      type="button"
+      class="button button-outline"
+      (click)="load()"
+      [disabled]="loading() || saving()"
+    >
+      {{ loading() ? 'Loading...' : 'Refresh subscription' }}
+    </button>
+  </div>
+  @if (pendingPayment(); as payment) {
+    <section class="data-panel billing-section" aria-labelledby="pending-payment-title">
+      <h2 id="pending-payment-title">Payment verification pending</h2>
+      <p>
+        Payment reference: {{ payment.paymentId }}. Your subscription has not been updated until the
+        server confirms capture. Retry verification without starting another payment. Contact
+        Support if verification continues to fail.
+      </p>
+      <button
+        type="button"
+        class="button button-primary"
+        (click)="retryVerification()"
+        [disabled]="saving() || loading()"
+      >
+        {{ saving() ? 'Verifying...' : 'Retry payment verification' }}
+      </button>
+    </section>
+  }
+  @if (account(); as current) {
+    <section class="data-panel billing-section" aria-labelledby="current-subscription">
+      <span class="eyebrow">CURRENT PLAN</span>
+      <h2 id="current-subscription">{{ current.planName }}</h2>
+      <dl class="billing-facts">
+        <div>
+          <dt>Status</dt>
+          <dd>{{ current.status }}</dd>
+        </div>
+        <div>
+          <dt>Concurrent sessions</dt>
+          <dd>{{ current.maxActiveSessions }}</dd>
+        </div>
+        @if (current.trialEndsAt) {
+          <div>
+            <dt>Trial ends</dt>
+            <dd>{{ current.trialEndsAt | date: 'medium' }}</dd>
+          </div>
+        }
+        @if (current.currentPeriodEnd) {
+          <div>
+            <dt>Period ends</dt>
+            <dd>{{ current.currentPeriodEnd | date: 'medium' }}</dd>
+          </div>
+        }
+        @if (current.scheduledPlanName) {
+          <div>
+            <dt>Scheduled plan</dt>
+            <dd>{{ current.scheduledPlanName }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="billing-muted">
+        Session limits count active sign-in sessions, not verified physical devices. Separate
+        browsers may use separate sessions.
+      </p>
+      @if (current.cancelAtPeriodEnd) {
+        <p role="status">Renewal is cancelled; current paid access ends at the period boundary.</p>
+      }
+      <div class="billing-actions">
+        @if (current.trialAvailable) {
+          <button
+            type="button"
+            class="button button-primary"
+            (click)="confirm('trial')"
+            [disabled]="loading() || saving()"
+          >
+            Start 7-day Professional trial
+          </button>
+          <button type="button" class="button button-outline" disabled>
+            Trial with automatic renewal (not configured)
+          </button>
+        }
+        @if (current.status === 'Active' && !current.cancelAtPeriodEnd) {
+          <button
+            type="button"
+            class="button button-outline"
+            (click)="confirm('cancel')"
+            [disabled]="loading() || saving()"
+          >
+            Cancel renewal
+          </button>
+        }
+      </div>
+    </section>
+  }
+  @if (catalog(); as offers) {
+    <div class="notice" role="note">
+      {{ offers.paymentMessage }}
+      @if (offers.paymentsEnabled) {
+        Razorpay test mode only. Never enter real payment credentials.
+      }
+    </div>
+    <section aria-labelledby="compare-plans">
+      <h2 id="compare-plans">Compare plans</h2>
+      <div class="field billing-coupon">
+        <label for="coupon-code">Coupon code (optional)</label
+        ><input
+          id="coupon-code"
+          [formControl]="coupon"
+          [readOnly]="loading() || saving()"
+          maxlength="50"
+          (input)="clearQuote()"
+          autocomplete="off"
+        /><span class="field-hint"
+          >Applied to a server-calculated quote. A preview does not redeem a coupon or charge
+          you.</span
+        >
+      </div>
+      <div class="billing-plans" [attr.aria-busy]="loading()">
+        @for (plan of offers.plans; track plan.id) {
+          <article class="data-panel billing-plan">
+            <h3>{{ plan.name }}</h3>
+            <p>{{ plan.description }}</p>
+            <p>
+              <strong>{{ plan.maxActiveSessions }}</strong> concurrent sessions
+            </p>
+            @if (plan.trialDays > 0) {
+              <p>{{ plan.trialDays }}-day trial policy</p>
+            }
+            @if (plan.code === 'FREE') {
+              <p class="billing-price">Free</p>
+            }
+            @for (price of offeredPrices(plan); track price.id) {
+              <div class="billing-offer">
+                <p>
+                  <strong>{{ price.amount | currency: price.currency }}</strong> /
+                  {{ cycle(price.intervalMonths) }}
+                </p>
+                <button
+                  type="button"
+                  class="button button-outline"
+                  (click)="preview(price)"
+                  [disabled]="loading() || saving()"
+                >
+                  Preview {{ plan.name }} {{ cycle(price.intervalMonths) }}
+                </button>
+              </div>
+            } @empty {
+              @if (plan.code !== 'FREE') {
+                <p class="billing-muted">Pricing not published yet.</p>
+              }
+            }
+            @if (account()?.planId === plan.id) {
+              <span class="status-pill">Current plan</span>
+            }
+            @if (canDowngrade(plan)) {
+              <button
+                type="button"
+                class="button button-outline"
+                (click)="confirm('downgrade', plan)"
+                [disabled]="saving() || loading()"
+              >
+                Schedule downgrade to {{ plan.name }}
+              </button>
+            }
+          </article>
+        } @empty {
+          <p>No published plans are available. Contact your administrator.</p>
+        }
+      </div>
+    </section>
+  }
+  @if (quote(); as estimate) {
+    <section class="data-panel billing-section" aria-labelledby="quote-heading" role="status">
+      <h2 id="quote-heading">{{ estimate.planName }} pricing estimate</h2>
+      <dl class="billing-facts">
+        <div>
+          <dt>Service charge</dt>
+          <dd>{{ estimate.chargeAmount | currency: estimate.currency }}</dd>
+        </div>
+        <div>
+          <dt>Unused paid-service credit</dt>
+          <dd>{{ estimate.creditAmount | currency: estimate.currency }}</dd>
+        </div>
+        <div>
+          <dt>Discount</dt>
+          <dd>{{ estimate.discountAmount | currency: estimate.currency }}</dd>
+        </div>
+        <div>
+          <dt>Tax</dt>
+          <dd>
+            {{
+              estimate.taxAmount === null
+                ? 'Not configured'
+                : (estimate.taxAmount | currency: estimate.currency)
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Estimated amount (not a payment request)</dt>
+          <dd>{{ estimate.totalAmount | currency: estimate.currency }}</dd>
+        </div>
+        <div>
+          <dt>Quote expires</dt>
+          <dd>{{ estimate.expiresAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
+      <p>{{ estimate.message }}</p>
+      <button
+        type="button"
+        class="button button-primary"
+        (click)="checkout()"
+        [disabled]="
+          saving() ||
+          loading() ||
+          !estimate.paymentAvailable ||
+          !catalog()?.paymentsEnabled ||
+          pendingPayment() !== null
+        "
+      >
+        {{
+          saving()
+            ? 'Processing checkout...'
+            : estimate.paymentAvailable && catalog()?.paymentsEnabled
+              ? 'Pay with Razorpay (test mode)'
+              : 'Checkout unavailable - gateway not configured'
+        }}
+      </button>
+      <p class="billing-muted">
+        Access changes only after the API verifies captured payment. Closing checkout or a failed
+        payment does not activate a plan. Never enter real payment credentials in test mode.
+      </p>
+    </section>
+  }
+  <dialog
+    #confirmation
+    class="billing-dialog"
+    aria-labelledby="subscription-confirmation-heading"
+    (cancel)="close($event)"
+  >
+    <div class="billing-dialog-header">
+      <h2 id="subscription-confirmation-heading">
+        {{
+          action() === 'trial'
+            ? 'Start Professional trial'
+            : action() === 'cancel'
+              ? 'Cancel renewal'
+              : 'Schedule downgrade'
+        }}
+      </h2>
+      <button
+        type="button"
+        class="button button-outline"
+        aria-label="Close subscription confirmation"
+        (click)="close()"
+        [disabled]="saving()"
+      >
+        &#215;
+      </button>
+    </div>
+    <div class="billing-dialog-content">
+      @if (action() === 'trial') {
+        <p>
+          Start your one-time 7-day Professional trial without a payment method? At expiry you
+          return to Free. No automatic charge will be made.
+        </p>
+      } @else if (action() === 'cancel') {
+        <p>Stop future renewal? Already-paid access is retained until your current period ends.</p>
+      } @else {
+        <p>
+          Switch to {{ target()?.name }} at the current paid period end? Existing paid access
+          remains until then. Session limits will follow the new plan.
+        </p>
+      }
+    </div>
+    <div class="billing-actions billing-dialog-footer">
+      <button type="button" class="button button-outline" (click)="close()" [disabled]="saving()">
+        Cancel</button
+      ><button type="button" class="button button-primary" (click)="submit()" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : 'Confirm' }}
+      </button>
+    </div>
+  </dialog>
+</main>

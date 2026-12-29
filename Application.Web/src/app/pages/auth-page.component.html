@@ -1,0 +1,245 @@
+<main class="auth-layout">
+  <aside appBrandPanel></aside>
+
+  <section class="auth-content" aria-labelledby="auth-title">
+    <header class="auth-topbar">
+      <a class="mobile-wordmark wordmark" routerLink="/login"
+        ><span class="brand-icon">w.</span> workspace</a
+      ><span>{{ signup ? 'Already a member?' : 'New to Workspace?' }}</span
+      ><a class="subtle-link" [routerLink]="signup ? '/login' : '/signup'"
+        >{{ signup ? 'Sign in' : 'Create an account' }} <span aria-hidden="true">&#8599;</span></a
+      >
+    </header>
+    <div class="auth-form-wrap">
+      <div class="form-symbol" aria-hidden="true">{{ signup ? '+' : '&#8599;' }}</div>
+      <span class="eyebrow">{{ signup ? 'A FRESH START' : 'YOUR PERSONAL WORKSPACE' }}</span>
+      <h2 id="auth-title">{{ signup ? 'Create your account.' : 'Welcome back.' }}</h2>
+      <p class="form-description">
+        {{
+          signup
+            ? 'A few details, and you are on your way.'
+            : 'Good to see you again. Sign in to pick up where you left off.'
+        }}
+      </p>
+      @if (verified && !signup) {
+        <div class="notice notice-success" role="status">
+          {{
+            mobileVerified ? 'Mobile test verification complete (no SMS sent).' : 'Email verified.'
+          }}
+          Sign in with your email and password.
+        </div>
+      }
+      @if (expired && !signup) {
+        <div class="notice" role="status">Your session has ended. Please sign in again.</div>
+      }
+      @if (accountChanged && !signup) {
+        <div class="notice" role="status">
+          Your account was updated and sessions were revoked. Sign in again with your current
+          credentials.
+        </div>
+      }
+      @if (error()) {
+        <div class="notice notice-error" role="alert">{{ error() }}</div>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()" novalidate>
+        @if (signup) {
+          @for (field of nameFields; track field.key) {
+            <div class="field">
+              <label [for]="field.key">{{ field.label }}</label>
+              <input
+                [id]="field.key"
+                [formControlName]="field.key"
+                [autocomplete]="field.autocomplete"
+                maxlength="100"
+                [required]="field.required"
+                [attr.aria-invalid]="invalid(field.key)"
+                [attr.aria-describedby]="field.key + '-help'"
+              />
+              <span
+                [id]="field.key + '-help'"
+                class="field-hint"
+                [class.field-error]="invalid(field.key)"
+                >{{ nameHelp }}</span
+              >
+            </div>
+          }
+          <p class="field-hint">
+            Your login user ID is generated automatically. You can also sign in with your email.
+          </p>
+          <div class="field">
+            <label for="email">Email address</label
+            ><input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="100"
+              [attr.aria-invalid]="invalid('email')"
+              aria-describedby="email-help"
+            />
+            <span id="email-help" class="field-hint" [class.field-error]="invalid('email')">
+              @if (invalid('email')) {
+                Enter a valid email address (up to 100 characters).
+              } @else {
+                Used to sign in. Complete account verification after signup.
+              }
+            </span>
+          </div>
+          <div class="field">
+            <label for="mobileNumber">Mobile number</label
+            ><input
+              id="mobileNumber"
+              type="tel"
+              formControlName="mobileNumber"
+              placeholder="+91 98765 43210"
+              autocomplete="tel"
+              inputmode="tel"
+              maxlength="25"
+              [attr.aria-invalid]="invalid('mobileNumber')"
+              aria-describedby="mobile-help"
+            />
+            <span id="mobile-help" class="field-hint" [class.field-error]="invalid('mobileNumber')">
+              @if (invalid('mobileNumber')) {
+                Enter 10-15 digits, optionally starting with + and a country code.
+              } @else {
+                Include your country code, for example +91.
+              }
+            </span>
+          </div>
+        } @else {
+          <div class="field">
+            <label for="userId">Email or user ID</label
+            ><input
+              id="userId"
+              formControlName="userId"
+              placeholder="you@example.com"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="100"
+              [attr.aria-invalid]="invalid('userId')"
+              aria-describedby="userId-help"
+            />
+            <span id="userId-help" class="field-hint" [class.field-error]="invalid('userId')">
+              @if (invalid('userId')) {
+                Enter your email or user ID (up to 100 characters).
+              }
+            </span>
+          </div>
+        }
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-input">
+            <input
+              id="password"
+              formControlName="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [autocomplete]="signup ? 'new-password' : 'current-password'"
+              placeholder="Enter your password"
+              maxlength="1024"
+              [attr.aria-invalid]="invalid('password')"
+              aria-describedby="password-help"
+            /><button
+              type="button"
+              class="password-toggle"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="showPassword()"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          <span id="password-help" class="field-hint" [class.field-error]="invalid('password')">
+            @if (invalid('password')) {
+              {{
+                signup
+                  ? 'Your password must contain 12-1024 characters.'
+                  : 'Enter your password (up to 1024 characters).'
+              }}
+            } @else if (signup) {
+              Use 12-1024 characters. A unique passphrase works well.
+            }
+          </span>
+        </div>
+        @if (signup) {
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label
+            ><input
+              id="confirmPassword"
+              formControlName="confirmPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="Re-enter your password"
+              maxlength="1024"
+              [attr.aria-invalid]="invalid('confirmPassword')"
+              aria-describedby="confirm-help"
+            /><span id="confirm-help" class="field-hint field-error">
+              @if (invalid('confirmPassword')) {
+                Enter the same password again.
+              }
+            </span>
+          </div>
+        }
+        <button
+          #authSubmit
+          class="button button-primary auth-submit"
+          type="submit"
+          [disabled]="busy()"
+        >
+          @if (busy()) {
+            <span class="spinner" aria-hidden="true"></span>
+            {{ signup ? 'Creating account...' : 'Signing you in...' }}
+          } @else {
+            {{ signup ? 'Create account' : 'Sign in to Workspace' }}
+            <span aria-hidden="true">&#8594;</span>
+          }
+        </button>
+      </form>
+      <div class="auth-divider">
+        <span></span><span>A WORKSPACE THAT IS YOURS</span><span></span>
+      </div>
+      <p class="auth-switch">
+        {{ signup ? 'Already have an account?' : "Don't have an account yet?" }}
+        <a [routerLink]="signup ? '/login' : '/signup'">{{ signup ? 'Sign in' : 'Get started' }}</a>
+      </p>
+      <p class="security-note">
+        <span aria-hidden="true">&#9671;</span> Your password stays private. Your workspace stays
+        yours.
+      </p>
+    </div>
+    <footer class="auth-footer">
+      <span>Workspace &copy; 2026</span><span>Simple. Connected. Yours.</span>
+    </footer>
+  </section>
+</main>
+<dialog
+  #sessionDialog
+  class="session-login-dialog"
+  aria-labelledby="session-login-title"
+  aria-describedby="session-login-description"
+  [attr.aria-busy]="busy()"
+  (cancel)="cancelSessionLogin($event)"
+>
+  <h2 id="session-login-title">Already signed in</h2>
+  <p id="session-login-description">
+    You are already logged in on another device. Choose Stay login to sign out your previous
+    sessions and sign in here, or Cancel to stay on the login page.
+  </p>
+  <div class="session-login-actions">
+    <button
+      type="button"
+      class="button button-outline"
+      autofocus
+      [disabled]="busy()"
+      (click)="cancelSessionLogin()"
+    >
+      Cancel
+    </button>
+    <button type="button" class="button button-primary" [disabled]="busy()" (click)="stayLogin()">
+      {{ busy() ? 'Signing you in...' : 'Stay login' }}
+    </button>
+  </div>
+</dialog>

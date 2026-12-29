@@ -1,0 +1,213 @@
+<div class="dashboard">
+  <aside class="sidebar">
+    <a class="wordmark" routerLink="/home"
+      ><span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span></a
+    >
+    <span class="nav-caption">YOUR WORKSPACE</span>
+    <nav aria-label="Main navigation">
+      <a class="nav-item active" routerLink="/home" aria-current="page"
+        ><span aria-hidden="true">&#9638;</span> Overview <span class="nav-active-dot"></span></a
+      ><a class="nav-item" href="#connected-services"
+        ><span aria-hidden="true">&#9671;</span> Connected services</a
+      >
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-note">
+        <span class="mini-label">A LITTLE REMINDER</span>
+        <h3>Great work starts<br />with a clear space.</h3>
+        <span class="sidebar-note-icon" aria-hidden="true">&#8599;</span>
+      </div>
+      <div class="sidebar-account">
+        <span class="user-avatar">{{ auth.displayName().slice(0, 1).toUpperCase() }}</span>
+        <div>
+          <strong>{{ auth.displayName() }}</strong><span>General user</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="dashboard-main">
+    <header class="dashboard-topbar">
+      <div>
+        <span class="breadcrumb">Workspace <span>/</span></span> Overview
+      </div>
+      <div class="topbar-actions">
+        <a class="button button-outline" routerLink="/tickets">Tickets</a>
+        <a class="button button-outline" routerLink="/subscription">My subscription</a>
+        <a class="button button-outline" routerLink="/profile">Profile</a>
+        <span class="today">{{ today | date: 'EEE, MMM d' }}</span><button
+          class="button button-outline"
+          (click)="logout()"
+          [disabled]="signingOut()"
+        >
+          {{ signingOut() ? 'Signing out...' : 'Sign out' }} <span aria-hidden="true">&#8599;</span>
+        </button>
+      </div>
+    </header>
+    <div class="dashboard-body">
+      @if (adminAccessDenied()) {
+        <div class="notice notice-error" role="alert">
+          Admin access is restricted. This page is not available for your role.
+        </div>
+      }
+      @if (logoutError()) {
+        <div class="notice notice-error" role="alert">
+          Sign out failed: {{ logoutError() }} Your session has not been cleared. Please try again.
+        </div>
+      }
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">GENERAL USER DASHBOARD</span>
+          <h1>Hello, {{ auth.displayName() }}<span class="heading-dot">.</span></h1>
+          <p>Your personal account, session and connected services in one place.</p>
+        </div>
+        <span class="status-pill"><span></span> Signed in</span>
+      </div>
+      <section class="welcome-banner" aria-label="Welcome">
+        <div>
+          <span class="banner-label">YOUR SPACE. YOUR POSSIBILITIES.</span>
+          <h2>All set for what comes next.</h2>
+          <p>Your Identity account and Core API, connected in one place.</p>
+          <a class="banner-link" href="#connected-services"
+            >Explore your connection <span aria-hidden="true">&#8594;</span></a
+          >
+        </div>
+        <div class="banner-art" aria-hidden="true">
+          <div class="banner-orbit"></div>
+          <span class="banner-tile">w.</span><span class="banner-spark spark-one">+</span
+          ><span class="banner-spark spark-two">+</span>
+        </div>
+      </section>
+      <section class="metric-grid" aria-label="Account overview">
+        <article class="metric-card">
+          <div class="metric-label">YOUR ACCOUNT <span aria-hidden="true">&#9673;</span></div>
+          <h3 class="account-name">{{ auth.displayName() }}</h3>
+          <p class="account-detail">Login user ID: {{ auth.user()?.userId }}</p>
+          @if (auth.user()?.mobileNumber) {
+            <p class="account-detail">Mobile {{ auth.user()?.mobileNumber }}</p>
+          }
+          <p>
+            {{
+              auth.user()?.isDevelopmentMobileAccount
+                ? 'Mobile test verified (no SMS)'
+                : auth.user()?.emailVerified
+                  ? 'Email verified'
+                  : 'Authenticated with Identity API'
+            }}
+          </p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">
+            ACCESS TOKEN EXPIRES <span aria-hidden="true">&#9684;</span>
+          </div>
+          <h3>{{ auth.tokens()?.accessTokenExpiresAt | date: 'h:mm:ss a' }}</h3>
+          <p>Automatically refreshed on the next request after expiry</p>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">SAMPLE RECORDS <span aria-hidden="true">&#9638;</span></div>
+          <h3>
+            {{ loaded() ? forecasts().length : '--' }} <span class="metric-unit">records</span>
+          </h3>
+          <p>Fetched from your protected Core API</p>
+        </article>
+      </section>
+      <section class="data-panel" aria-labelledby="forecast-heading">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">LIVE FROM YOUR API</span>
+            <h2 id="forecast-heading">Weather outlook</h2>
+            <p>Sample data from the authenticated WeatherForecast endpoint.</p>
+          </div>
+          <button class="button button-outline" (click)="loadForecasts()" [disabled]="loading()">
+            <span aria-hidden="true">&#8635;</span> {{ loading() ? 'Loading...' : 'Refresh data' }}
+          </button>
+        </div>
+        @if (dataError()) {
+          <div class="notice notice-error" role="alert">{{ dataError() }}</div>
+        }
+        <div class="table-scroll" [attr.aria-busy]="loading()">
+          <table>
+            <caption class="sr-only">
+              Protected Core API weather forecast
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">FORECAST DATE</th>
+                <th scope="col">CONDITIONS</th>
+                <th scope="col">CELSIUS</th>
+                <th scope="col">FAHRENHEIT</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (forecast of forecasts(); track forecast.date) {
+                <tr>
+                  <td>
+                    <span class="date-icon" aria-hidden="true">&#9728;</span
+                    >{{ forecast.date | date: 'EEE, MMM d, y' }}
+                  </td>
+                  <td>
+                    <span class="weather-pill">{{ forecast.summary || 'Not provided' }}</span>
+                  </td>
+                  <td>{{ forecast.temperatureC }} &deg;C</td>
+                  <td>{{ forecast.temperatureF }} &deg;F</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty-state" role="status">
+                    {{
+                      loading()
+                        ? 'Connecting to your Core API...'
+                        : dataError()
+                          ? 'Data could not be loaded. Use Refresh data to try again.'
+                          : 'No forecast records available.'
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span>{{ loaded() ? forecasts().length : 0 }} records displayed</span
+          ><span>Source: Core API / WeatherForecast</span>
+        </div>
+      </section>
+      <section id="connected-services" class="services-section" aria-labelledby="services-heading">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">BETTER TOGETHER</span>
+            <h2 id="services-heading">Connected services</h2>
+          </div>
+        </div>
+        <div class="service-grid">
+          <article class="service-card">
+            <span class="service-icon">ID</span>
+            <div>
+              <h3>Identity API</h3>
+              <p>Sign-in, account profile &amp; session management</p>
+            </div>
+            <span class="service-state">Authenticated</span>
+          </article>
+          <article class="service-card">
+            <span class="service-icon core-icon">API</span>
+            <div>
+              <h3>Core API</h3>
+              <p>Protected application data &amp; JWT validation</p>
+            </div>
+            <span class="service-state" [class.service-warning]="!!dataError()">{{
+              loading()
+                ? 'Connecting'
+                : dataError()
+                  ? 'Unavailable'
+                  : loaded()
+                    ? 'Connected'
+                    : 'Not loaded'
+            }}</span>
+          </article>
+        </div>
+      </section>
+      <footer class="dashboard-footer">
+        <span>Workspace &copy; 2026</span><span>A little more focus. A lot more possibility.</span>
+      </footer>
+    </div>
+  </main>
+</div>

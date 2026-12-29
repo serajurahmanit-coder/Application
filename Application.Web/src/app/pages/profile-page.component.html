@@ -1,0 +1,173 @@
+<main class="profile-shell">
+  <a class="wordmark" routerLink="/home"
+    ><span class="brand-icon">w.</span> workspace<span class="wordmark-dot">/</span></a
+  >
+  <div class="profile-heading">
+    <span class="eyebrow">YOUR ACCOUNT</span>
+    <h1>My profile<span class="heading-dot">.</span></h1>
+    @if (!result()) {
+      <p class="profile-contact">
+        {{ auth.displayName() }} &middot; {{ auth.user()?.email || 'No email registered' }}
+      </p>
+      @if (section === 'manage') {
+        <p>
+          Update your own admin account details. Saving signs you out and may require contact
+          verification.
+        </p>
+      } @else {
+        <p>
+          Change your password using your current password. We send an email notification after the
+          change, not an email OTP beforehand. All sessions will be revoked.
+        </p>
+      }
+      <a class="button button-outline" [routerLink]="auth.landingPage()">Back to dashboard</a>
+    }
+  </div>
+  @if (result(); as outcome) {
+    <div class="notice" [class.notice-error]="!outcome.notificationSent" role="alert">
+      {{ outcome.message }}
+    </div>
+    <a class="button button-primary" routerLink="/login">Sign in with new password</a>
+  } @else {
+    @if (error()) {
+      <div class="notice notice-error" role="alert">{{ error() }}</div>
+    }
+    @if (section === 'manage') {
+      <section class="data-panel" aria-labelledby="manage-profile-heading">
+        <form
+          class="profile-form"
+          [formGroup]="profileForm"
+          (ngSubmit)="saveProfile()"
+          [attr.aria-busy]="busy()"
+        >
+          <h2 id="manage-profile-heading">Manage profile</h2>
+          <p class="field-hint">Login user ID: {{ auth.user()?.userId }} (cannot be changed)</p>
+          @for (field of nameFields; track field.key) {
+            <div class="field">
+              <label [for]="'profile-' + field.key">{{ field.label }}</label>
+              <input
+                [id]="'profile-' + field.key"
+                [formControlName]="field.key"
+                [autocomplete]="field.autocomplete"
+                maxlength="100"
+                [required]="field.required"
+                [attr.aria-invalid]="
+                  profileForm.controls[field.key].touched && profileForm.controls[field.key].invalid
+                "
+                [attr.aria-describedby]="'profile-' + field.key + '-help'"
+              />
+              <span
+                [id]="'profile-' + field.key + '-help'"
+                class="field-hint"
+                [class.field-error]="
+                  profileForm.controls[field.key].touched && profileForm.controls[field.key].invalid
+                "
+                >{{ nameHelp }}</span
+              >
+            </div>
+          }
+          <div class="field">
+            <label for="profile-email">Email</label
+            ><input
+              id="profile-email"
+              type="email"
+              formControlName="email"
+              maxlength="100"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="profile-mobile">Mobile number</label
+            ><input
+              id="profile-mobile"
+              type="tel"
+              formControlName="mobileNumber"
+              maxlength="25"
+              required
+            />
+          </div>
+          <p class="field-hint">
+            Role: {{ auth.user()?.roles?.join(', ') }}. Changing verified contact details resets
+            their verification; the last usable admin cannot be made verification-pending.
+          </p>
+          @if (profileForm.touched && profileForm.invalid) {
+            <p class="field-error" role="alert">
+              Enter valid first and last names, a valid email and a mobile number with 10-15 digits.
+            </p>
+          }
+          <button type="submit" class="button button-primary" [disabled]="busy()">
+            {{ busy() ? 'Saving...' : 'Save profile' }}
+          </button>
+        </form>
+      </section>
+    } @else {
+      @if (!auth.user()?.email) {
+        <div class="notice notice-error" role="alert">
+          Ask an administrator to add your email before changing your password, so we can send a
+          security notification.
+        </div>
+      }
+      <section class="data-panel" aria-labelledby="password-heading">
+        <form
+          class="profile-form"
+          [formGroup]="form"
+          (ngSubmit)="submit()"
+          [attr.aria-busy]="busy()"
+        >
+          <h2 id="password-heading">Change password</h2>
+          <div class="field">
+            <label for="current-password">Current password</label>
+            <input
+              id="current-password"
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+              maxlength="1024"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="new-password">New password</label>
+            <input
+              id="new-password"
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              minlength="12"
+              maxlength="1024"
+              required
+              aria-describedby="new-password-hint"
+            />
+            <span id="new-password-hint" class="field-hint"
+              >Use 12-1024 characters, different from your current password.</span
+            >
+          </div>
+          <div class="field">
+            <label for="confirm-password">Confirm new password</label>
+            <input
+              id="confirm-password"
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              maxlength="1024"
+              required
+            />
+          </div>
+          @if (form.touched && form.invalid) {
+            <p class="field-error" role="alert">
+              Complete all fields with a different new password of 12-1024 characters and matching
+              confirmation.
+            </p>
+          }
+          <button
+            class="button button-primary"
+            type="submit"
+            [disabled]="busy() || !auth.user()?.email"
+          >
+            {{ busy() ? 'Changing password...' : 'Change password' }}
+          </button>
+        </form>
+      </section>
+    }
+  }
+</main>

@@ -1,0 +1,241 @@
+:host {
+  display: block;
+}
+.admin-banner {
+  min-height: auto;
+}
+.admin-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 24px 18px;
+}
+.admin-contact {
+  display: block;
+}
+.admin-muted {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.admin-nowrap {
+  white-space: nowrap;
+}
+.admin-endpoint {
+  font-family: monospace;
+}
+.admin-denied {
+  color: #982e28;
+  background: #fff3f1;
+}
+.admin-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+.admin-audit-note {
+  margin-top: 20px;
+}
+.admin-sidebar {
+  display: none;
+}
+.admin-profile-wrapper {
+  position: relative;
+}
+.profile-toggle {
+  border: 0;
+  cursor: pointer;
+  min-width: 40px;
+  min-height: 40px;
+}
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 5;
+  min-width: 200px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 24px #0002;
+  display: grid;
+  gap: 4px;
+}
+.profile-menu strong,
+.profile-menu a,
+.profile-menu button {
+  padding: 10px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.profile-menu button {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.profile-menu a:hover,
+.profile-menu button:hover {
+  background: #edf4ee;
+}
+.admin-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-header-brand > span {
+  overflow-wrap: anywhere;
+}
+.topbar-actions {
+  flex-shrink: 0;
+}
+.management-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(300px, calc(100vw - 32px));
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  box-shadow: 4px 0 24px #0002;
+  overflow-y: auto;
+}
+.management-drawer[open] {
+  animation: drawer-enter 180ms ease-out;
+}
+.management-drawer::backdrop {
+  background: #0006;
+}
+@keyframes drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .management-drawer[open] {
+    animation: none;
+  }
+}
+.drawer-content {
+  padding: 24px 16px;
+}
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+.drawer-close {
+  border: 0;
+  background: transparent;
+  color: #647568;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 8px;
+}
+.drawer-caption {
+  display: block;
+  margin: 34px 14px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: #8a998e;
+}
+.management-menu {
+  display: grid;
+  gap: 4px;
+}
+.drawer-item,
+.drawer-subitem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #526357;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 14px;
+  gap: 12px;
+}
+.drawer-item:hover,
+.drawer-subitem:hover {
+  background: #edf4ee;
+  color: var(--green);
+}
+.drawer-item:focus-visible,
+.drawer-subitem:focus-visible,
+.drawer-close:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.drawer-icon {
+  width: 20px;
+  color: #8c9a90;
+  text-align: center;
+  font-size: 18px;
+}
+.drawer-chevron {
+  margin-left: auto;
+  color: #8c9a90;
+}
+.management-menu-actions {
+  display: grid;
+  padding: 0 0 4px 32px;
+}
+.drawer-subitem {
+  font-size: 12px;
+  padding: 11px 14px;
+}
+.section-heading > div {
+  min-width: 0;
+}
+.drawer-close {
+  flex-shrink: 0;
+}
+.records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 650px) {
+  .dashboard-topbar {
+    height: auto;
+    min-height: 72px;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-metrics .metric-card {
+    display: block;
+    min-width: 0;
+    padding: 16px;
+  }
+  .admin-pagination {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .admin-pagination > div {
+    flex-wrap: wrap;
+  }
+}

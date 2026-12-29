@@ -1,0 +1,129 @@
+/* Brand polish layer: refined tokens and shared surfaces for a more professional look. */
+:root {
+  --green: #14705a;
+  --green-dark: #0e4f3f;
+  --green-deep: #0a3a2f;
+  --gold: #c89135;
+  --canvas: #f3f6f4;
+  --line: #dde7e1;
+  --shadow-sm: 0 1px 2px rgb(16 62 52 / 6%), 0 1px 3px rgb(16 62 52 / 8%);
+  --shadow-md: 0 4px 12px rgb(16 62 52 / 8%), 0 2px 4px rgb(16 62 52 / 6%);
+  --shadow-lg: 0 18px 40px rgb(16 62 52 / 16%), 0 4px 10px rgb(16 62 52 / 8%);
+  --gradient-brand: linear-gradient(135deg, #1a8068 0%, #14705a 45%, #0e4f3f 100%);
+}
+
+body {
+  background:
+    radial-gradient(1100px 500px at 100% -10%, rgb(20 112 90 / 7%), transparent 60%),
+    var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* Buttons */
+.button {
+  border-radius: 10px;
+  transition:
+    background 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.button-primary {
+  background: var(--gradient-brand);
+  box-shadow: 0 2px 6px rgb(20 112 90 / 30%);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--gradient-brand);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 16px rgb(20 112 90 / 35%);
+}
+.button-outline {
+  border-color: var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.button-outline:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+/* Inputs */
+input,
+select,
+textarea {
+  border-radius: 10px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgb(20 112 90 / 14%);
+}
+
+/* Cards and panels */
+.metric-card,
+.data-panel,
+.service-card,
+.billing-plan,
+.notice {
+  border-color: var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.metric-card:hover,
+.service-card:hover,
+.billing-plan:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.notice {
+  box-shadow: none;
+}
+
+/* Branded hero surfaces */
+.welcome-banner,
+.brand-panel {
+  background-image: var(--gradient-brand);
+  box-shadow: var(--shadow-md);
+}
+.sidebar {
+  box-shadow: 1px 0 0 var(--line);
+}
+
+/* Tables */
+table th {
+  background: #f1f6f3;
+  color: #3b5750;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+}
+table td {
+  font-size: 13px;
+}
+table tbody tr {
+  transition: background 0.12s;
+}
+table tbody tr:hover {
+  background: #f6faf7;
+}
+
+/* Dialogs */
+dialog {
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+}
+dialog::backdrop {
+  background: rgb(10 58 47 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+/* Tiny text is hard to read; keep small labels at a legible size. */
+.eyebrow {
+  font-size: 11px;
+  color: var(--gold);
+}

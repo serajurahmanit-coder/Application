@@ -1,0 +1,21 @@
+# Build files
+bin/
+obj/
+ 
+# Visual Studio
+.vs/
+ 
+# User-specific files
+*.user
+*.suo
+ 
+# Secrets
+appsettings.Development.json
+.env
+ 
+# NuGet
+*.nupkg
+ 
+# Logs
+*.log
+ 

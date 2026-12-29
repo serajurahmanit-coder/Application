@@ -1,0 +1,117 @@
+<main class="auth-layout">
+  <aside appBrandPanel></aside>
+
+  <section class="auth-content" aria-labelledby="verify-title">
+    <header class="auth-topbar">
+      <a class="mobile-wordmark wordmark" routerLink="/login"
+        ><span class="brand-icon">w.</span> workspace</a
+      ><span>Already verified?</span
+      ><a class="subtle-link" routerLink="/login"
+        >Sign in <span aria-hidden="true">&#8599;</span></a
+      >
+    </header>
+    <div class="auth-form-wrap">
+      <div class="form-symbol" aria-hidden="true">&#9993;</div>
+      <span class="eyebrow">ONE LAST STEP</span>
+      <h2 id="verify-title">Verify your email.</h2>
+      <p class="form-description">
+        @if (form.controls.email.value) {
+          Enter the 6-digit code we sent to <strong>{{ form.controls.email.value }}</strong>. It
+          expires in 10 minutes.
+        } @else {
+          Enter your email address and the 6-digit code we sent you.
+        }
+      </p>
+      @if (reason === 'sent') {
+        <div class="notice notice-success" role="status">
+          Account created. Check your inbox (and spam folder) for the code.
+        </div>
+      }
+      @if (reason === 'unverified') {
+        <div class="notice" role="status">
+          Your email isn't verified yet. Enter the code we sent, or request a new one.
+        </div>
+      }
+      @if (info()) {
+        <div class="notice notice-success" role="status">{{ info() }}</div>
+      }
+      @if (error()) {
+        <div class="notice notice-error" role="alert">{{ error() }}</div>
+      }
+      <form [formGroup]="form" (ngSubmit)="verify()" [attr.aria-busy]="busy()" novalidate>
+        <div class="field">
+          <label for="email">Email address</label
+          ><input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="100"
+            [attr.aria-invalid]="invalid('email')"
+            aria-describedby="email-help"
+          />
+          <span id="email-help" class="field-hint field-error">
+            @if (invalid('email')) {
+              Enter a valid email address.
+            }
+          </span>
+        </div>
+        <div class="field">
+          <label for="code">Verification code</label
+          ><input
+            id="code"
+            class="otp-input"
+            formControlName="code"
+            placeholder="000000"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            maxlength="6"
+            (input)="onCodeInput()"
+            [attr.aria-invalid]="invalid('code')"
+            aria-describedby="code-help"
+          />
+          <span id="code-help" class="field-hint" [class.field-error]="invalid('code')">
+            @if (invalid('code')) {
+              Enter the 6-digit code from your email.
+            } @else {
+              Never share this code with anyone.
+            }
+          </span>
+        </div>
+        <button class="button button-primary auth-submit" type="submit" [disabled]="busy()">
+          @if (busy()) {
+            <span class="spinner" aria-hidden="true"></span> Verifying...
+          } @else {
+            Verify email <span aria-hidden="true">&#8594;</span>
+          }
+        </button>
+      </form>
+      <p class="auth-switch">
+        Didn't get the code?
+        <button
+          type="button"
+          class="link-button"
+          (click)="resend()"
+          [disabled]="resending() || cooldown() > 0"
+        >
+          @if (resending()) {
+            Sending...
+          } @else if (cooldown() > 0) {
+            Resend in {{ cooldown() }}s
+          } @else {
+            Resend code
+          }
+        </button>
+      </p>
+      <p class="security-note">
+        <span aria-hidden="true">&#9671;</span> Codes are single-use and expire after 10 minutes.
+      </p>
+    </div>
+    <footer class="auth-footer">
+      <span>Workspace &copy; 2026</span><span>Simple. Connected. Yours.</span>
+    </footer>
+  </section>
+</main>

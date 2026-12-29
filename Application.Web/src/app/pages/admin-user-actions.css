@@ -1,0 +1,169 @@
+.activity-directory {
+  min-width: 1250px;
+}
+.activity-directory td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.activity-details {
+  min-width: 180px;
+  max-width: 280px;
+  font-size: 12px;
+}
+.activity-details summary {
+  color: var(--green);
+  cursor: pointer;
+  font-weight: 600;
+}
+.activity-details summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.activity-details dt {
+  margin-top: 10px;
+  font-weight: 600;
+}
+.activity-details dd {
+  margin: 0;
+}
+.activity-details p {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.user-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px 12px;
+}
+.user-search .field {
+  flex: 1 1 280px;
+}
+.user-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.user-query-summary {
+  padding: 0 24px 16px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.column-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.column-sort span {
+  flex-shrink: 0;
+  color: var(--green);
+}
+.user-directory {
+  table-layout: fixed;
+  min-width: 850px;
+}
+.user-directory th,
+.user-directory td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 14px 12px;
+}
+.user-actions-column {
+  width: 160px;
+}
+.directory-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.directory-user strong {
+  min-width: 0;
+  font-weight: 600;
+}
+.directory-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.directory-role {
+  display: inline-block;
+  border-radius: 16px;
+  padding: 4px 9px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: inherit;
+  font-weight: 600;
+}
+.directory-role-admin {
+  background: var(--green);
+  color: #fff;
+}
+.directory-status {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.directory-status::before {
+  content: '';
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a57828;
+}
+.directory-status-active::before {
+  background: var(--green);
+}
+.directory-status-disabled::before {
+  background: #ba4f59;
+}
+.user-directory tbody tr:hover td {
+  background: var(--canvas);
+}
+.user-directory th:last-child,
+.user-directory td:last-child {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  box-shadow: -1px 0 var(--line);
+}
+.user-directory th:last-child {
+  background: #fafbf9;
+  z-index: 1;
+}
+.management-row-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 650px) {
+  .user-search {
+    padding-inline: 16px;
+  }
+  .user-search-actions {
+    width: 100%;
+  }
+  .user-search-actions .button {
+    flex: 1;
+  }
+  .user-actions-column {
+    width: 160px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}

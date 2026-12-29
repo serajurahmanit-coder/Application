@@ -1,0 +1,12 @@
+@import './theme.css';
+@import './brand.css';
+
+/* Keep button labels consistent across component-specific typography. */
+button,
+.button,
+[role='button'],
+input[type='button'],
+input[type='submit'],
+input[type='reset'] {
+  font-size: 12px !important;
+}

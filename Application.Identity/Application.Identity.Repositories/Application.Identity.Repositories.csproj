@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<TargetFramework>net10.0</TargetFramework>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+	<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	<PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+	<ProjectReference Include="..\Application.Identity.Models\Application.Identity.Models.csproj" />
+	<ProjectReference Include="..\..\Application.Core\Application.Core.Repositories\Application.Core.Repositories.csproj" />
+  </ItemGroup>
+</Project>
